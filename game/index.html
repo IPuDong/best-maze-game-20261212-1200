@@ -243,14 +243,14 @@ function buildLevel(idx, seed) {
     wardens.push({
       home, x: home.x + 0.5, y: home.y + 0.5,
       path: [], state: 'patrol', loseT: 0, repathT: rng() * 0.3,
-      face: 1, bob: rng() * 6.28, recent: [], alert: 0, calmT: 0,
+      face: 1, bob: rng() * 6.28, recent: [], alert: 0, calmT: 0, dullT: 0,
       senseR: 2.8 + idx * 0.25, chaseSpeed: 1.8 + idx * 0.1,
     });
   }
 
   return {
     idx, spec, w, h, g, start, exit, key, portals, portalMap,
-    stars, flasks, traps, wardens,
+    stars, flasks, traps, wardens, catches: 0,
     explored: new Uint8Array(w * h),
     floorCount: g.reduce((n, v) => n + (v === 0 ? 1 : 0), 0),
     rng,
@@ -571,11 +571,13 @@ function levelClear() {
 function wardenSense(wd) {
   const p = L.player;
   const euclid = Math.hypot(p.x - wd.x, p.y - wd.y);
-  if (euclid > wd.senseR) return false;
+  // a drowsy warden (after repeated catches this depth) senses far less
+  const dull = wd.dullT > 0;
+  if (euclid > wd.senseR * (dull ? 0.6 : 1)) return false;
   // must also be close through the corridors, not just through a wall
   const d = bfsDist(L.g, L.w, L.h, Math.floor(wd.x), Math.floor(wd.y), null);
   const pd = d[Math.floor(p.y) * L.w + Math.floor(p.x)];
-  return pd !== -1 && pd <= 5 && pd <= euclid + 1.2;
+  return pd !== -1 && pd <= (dull ? 3 : 5) && pd <= euclid + 1.2;
 }
 
 function pickPatrolTarget(wd) {
@@ -609,8 +611,16 @@ function updateWarden(wd, dt) {
   const p = L.player;
   wd.bob += dt * 3;
   wd.repathT -= dt;
-  if (wd.calmT > 0) wd.calmT -= dt;
-  const sensed = wd.calmT <= 0 && wardenSense(wd);
+  if (wd.dullT > 0) wd.dullT -= dt;
+  if (wd.calmT > 0) {
+    // drowsy at its nest after a catch: it neither patrols the corridor
+    // mouth, senses, nor captures — a fair window to slip past
+    wd.calmT -= dt;
+    wd.state = 'patrol'; wd.path = [];
+    if (wd.alert > 0) wd.alert -= dt;
+    return;
+  }
+  const sensed = wardenSense(wd);
 
   if (sensed) {
     if (wd.state !== 'chase') { SFX.alert(); wd.alert = 0.9; }
@@ -640,7 +650,8 @@ function updateWarden(wd, dt) {
     }
   }
 
-  const speed = wd.state === 'chase' ? wd.chaseSpeed : 1.35;
+  const speed = wd.state === 'chase'
+    ? wd.chaseSpeed * (wd.dullT > 0 ? 0.85 : 1) : 1.35;
   let budget = speed * dt;
   while (budget > 0 && wd.path.length) {
     const wp = wd.path[0];
@@ -657,19 +668,37 @@ function updateWarden(wd, dt) {
   }
 
   // capture: costly, never run-ending
-  if (p.invuln <= 0 && dist2(wd.x, wd.y, p.x, p.y) < 0.36 * 0.36) {
+  if (p.invuln <= 0 && wd.calmT <= 0 && dist2(wd.x, wd.y, p.x, p.y) < 0.36 * 0.36) {
     G.catches++;
+    L.catches++;
     G.score = Math.max(0, G.score - 150);
     p.oil = clamp(p.oil - 15, 0, 100);
     p.x = L.start.x + 0.5; p.y = L.start.y + 0.5;
     p.cellX = L.start.x; p.cellY = L.start.y;
     p.path = []; p.invuln = 2.5; p.portalArmed = true;
-    wd.state = 'patrol'; wd.path = []; wd.calmT = 6;
+    // mercy: each repeat catch in the same depth leaves the wardens
+    // drowsy longer (6s, 12s, 18s, ... up to 48s at the nest, then
+    // dulled senses), so one warden guarding a single-width corridor
+    // mouth can never lock the keeper in a catch loop
+    wd.state = 'patrol'; wd.path = [];
+    wd.calmT = 6 + Math.min(42, (L.catches - 1) * 6);
     wd.x = wd.home.x + 0.5; wd.y = wd.home.y + 0.5;
+    for (const o of L.wardens) o.dullT = Math.max(o.dullT, wd.calmT + 24);
+    if (L.catches >= 3) {
+      // third catch in one depth: every warden naps at its nest, so a
+      // multi-warden chokepoint always opens a real window eventually
+      for (const o of L.wardens) {
+        o.state = 'patrol'; o.path = [];
+        o.calmT = Math.max(o.calmT, wd.calmT);
+        o.x = o.home.x + 0.5; o.y = o.home.y + 0.5;
+      }
+    }
     G.flash = 0.5; G.flashColor = '255,60,60'; G.shake = 0.45;
     burst(p.x, p.y, '255,90,80', 26, 2.4);
     SFX.caught();
-    toast('Caught by a warden! -150, back to the entrance.');
+    toast(L.catches >= 2
+      ? 'Caught again — the wardens grow drowsy. Slip past while their eyes are dim!'
+      : 'Caught by a warden! -150, back to the entrance.');
     snapCamera();
   }
 }
@@ -1065,10 +1094,11 @@ function drawWarden(wd, px, py, now) {
   // hood void
   ctx.fillStyle = '#07050f';
   ctx.beginPath(); ctx.ellipse(cx + wd.face * 2, cy - 20, 10, 12, 0, 0, 6.29); ctx.fill();
-  // eyes: embers that flare when hunting
-  const eyeR = chase ? 2.6 : 1.9;
-  const eyeCol = chase ? '#ff5340' : '#ff9a3c';
-  ctx.shadowColor = eyeCol; ctx.shadowBlur = chase ? 13 : 7;
+  // eyes: embers that flare when hunting, dim while drowsy after a catch
+  const drowsy = wd.calmT > 0;
+  const eyeR = drowsy ? 1.1 : chase ? 2.6 : 1.9;
+  const eyeCol = drowsy ? '#8a6a4a' : chase ? '#ff5340' : '#ff9a3c';
+  ctx.shadowColor = eyeCol; ctx.shadowBlur = drowsy ? 0 : chase ? 13 : 7;
   ctx.fillStyle = eyeCol;
   ctx.beginPath(); ctx.arc(cx + wd.face * 2 - 4, cy - 21, eyeR, 0, 6.29); ctx.fill();
   ctx.beginPath(); ctx.arc(cx + wd.face * 2 + 4, cy - 21, eyeR, 0, 6.29); ctx.fill();
@@ -1079,6 +1109,13 @@ function drawWarden(wd, px, py, now) {
     const reach = 20 + Math.sin(now / 130) * 3;
     ctx.beginPath(); ctx.moveTo(cx - 10, cy - 4); ctx.lineTo(cx + wd.face * reach - 6, cy + 6); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx + 10, cy - 4); ctx.lineTo(cx + wd.face * reach + 2, cy + 12); ctx.stroke();
+  }
+  // drowsy mark: safe to slip past
+  if (drowsy) {
+    ctx.fillStyle = 'rgba(200,180,150,0.85)';
+    ctx.font = 'italic bold 17px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('z z', cx + 16, cy - 42 + Math.sin(now / 600) * 2);
   }
   // alert mark
   if (chase || wd.alert > 0) {

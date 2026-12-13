@@ -4,7 +4,7 @@
 ![rank](https://make.fun/badge/best-maze-game-20261212-1200/IPuDong/best-maze-game-20261212-1200/rank.svg)
 ![reward](https://make.fun/badge/best-maze-game-20261212-1200/IPuDong/best-maze-game-20261212-1200/reward.svg)
 
-Entry for the make.fun bounty: https://make.fun/bounty/best-maze-game-20261212-1200
+Entry for the make.fun bounty: [best-maze-game-20261212-1200](https://make.fun/bounty/best-maze-game-20261212-1200)
 
 You are the keeper of a lantern that is the only light in five depths of fog
 and stone. Each depth is a freshly generated maze: find the brass key, then
@@ -28,7 +28,10 @@ network, no assets — everything is drawn and synthesized in code.
   "!" and flaring eyes warn you first. They are faster than a stroll but
   slower than a keeper at full pace, so break line of sight and use the
   loops. Being caught costs score and oil and sends you back to the
-  entrance, key in hand; it never ends the run.
+  entrance, key in hand; it never ends the run. Repeat catches in the
+  same depth leave the wardens drowsy — dim eyes, dulled senses, longer
+  naps at their nest — so a warden guarding a narrow corridor mouth can
+  never lock you in a catch loop.
 - **Moon doors** (Depth III and below) come in pairs: step through one and
   you emerge from its twin. Click-to-walk routes plan through them.
 - **Ember stars** are worth 100 points each. **Spike traps** cost 50 and
