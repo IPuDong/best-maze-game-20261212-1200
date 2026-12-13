@@ -1,8 +1,8 @@
 # Lanterndeep — The Keeper's Maze
 
 ![make.fun](https://make.fun/badge/best-maze-game-20261212-1200.svg)
-![rank](https://make.fun/badge/IPuDong/best-maze-game-20261212-1200/rank.svg)
-![reward](https://make.fun/badge/IPuDong/best-maze-game-20261212-1200/reward.svg)
+![rank](https://make.fun/badge/best-maze-game-20261212-1200/IPuDong/best-maze-game-20261212-1200/rank.svg)
+![reward](https://make.fun/badge/best-maze-game-20261212-1200/IPuDong/best-maze-game-20261212-1200/reward.svg)
 
 Entry for the make.fun bounty: https://make.fun/bounty/best-maze-game-20261212-1200
 
