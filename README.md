@@ -1,47 +1,52 @@
 # Lanterndeep — The Keeper's Maze
 
-![make.fun bounty](https://make.fun/badge/best-maze-game-20261212-1200.svg)
-![rank](https://make.fun/badge/best-maze-game-20261212-1200/IPuDong/best-maze-game-20261212-1200/rank.svg)
-![reward](https://make.fun/badge/best-maze-game-20261212-1200/IPuDong/best-maze-game-20261212-1200/reward.svg)
+![make.fun](https://make.fun/badge/best-maze-game-20261212-1200.svg)
+![rank](https://make.fun/badge/IPuDong/best-maze-game-20261212-1200/rank.svg)
+![reward](https://make.fun/badge/IPuDong/best-maze-game-20261212-1200/reward.svg)
 
-An original maze game built for the make.fun bounty
-[Make the best maze game](https://make.fun/c/best-maze-game-20261212-1200).
+Entry for the make.fun bounty: https://make.fun/bounty/best-maze-game-20261212-1200
 
-You are the keeper of a lantern that never quite holds enough oil. Five
-depths of procedural stone wait below: each hides one brass key, one locked
-glowing gate, ember stars worth chasing, cracked stone that costs time,
-oil flasks that keep the light wide, and — from the second depth on —
-wardens who hunt by scent and steal your time and oil. Moon gates fold
-the deeper mazes in two, and a compass, if you find it, remembers where the
-key and the gate lie. The map at your side fills in as you explore; every
-run is timed, every step counted, and every depth scored.
+You are the keeper of a lantern that is the only light in five depths of fog
+and stone. Each depth is a freshly generated maze: find the brass key, then
+reach the EXIT gate before your lamp oil runs dry — and do not let the
+wardens catch your light.
 
-## Play
+## How to play
 
-Open `game/index.html` through any static file server (for example
-`python3 -m http.server --directory game`) in a desktop browser. No network
-requests, no build step, no dependencies — sound is synthesised live.
+Open `game/index.html` in any desktop or mobile browser. No build, no
+network, no assets — everything is drawn and synthesized in code.
 
-- **Move:** WASD or arrow keys, click ground your lantern has shown, swipe,
-  or use the on-screen pad
-- **Sprint:** hold Shift (faster feet, thirstier flame)
-- **Pause:** P or Esc · **Restart depth:** R · **Mute:** M · **Notes:** H
-- Add `?seed=12345` to the address to walk a particular maze again
+- **Move** with WASD / arrow keys, click (or tap) a corridor to pathfind
+  there, or drag on touch screens for a virtual joystick.
+- **Lamp oil** drains as you walk and your light shrinks with it. Pick up
+  oil flasks to refill; an empty lamp leaves only a candle's glow, never
+  total darkness.
+- **The compass** at the top points to the brass key, then to the EXIT
+  gate once you hold it. The minimap remembers every corridor your light
+  has touched and tracks how much of the depth you have explored.
+- **Wardens** patrol their territory and hunt when they sense you — a red
+  "!" and flaring eyes warn you first. They are faster than a stroll but
+  slower than a keeper at full pace, so break line of sight and use the
+  loops. Being caught costs score and oil and sends you back to the
+  entrance, key in hand; it never ends the run.
+- **Moon doors** (Depth III and below) come in pairs: step through one and
+  you emerge from its twin. Click-to-walk routes plan through them.
+- **Ember stars** are worth 100 points each. **Spike traps** cost 50 and
+  slow you briefly. Clearing a depth quickly earns a time bonus.
 
-## The five depths
+Five depths, mazes growing from 15×11 to 31×19, more wardens, more traps,
+deeper dark. Reach dawn with the lantern still burning.
 
-1. **Mosslight Entry** — learn the lantern
-2. **Ember Halls** — the first warden
-3. **Frostbound Deep** — moon gates and cracked ice
-4. **The Violet Warren** — thin oil, two wardens
-5. **Heart of Lanterndeep** — three wardens guard the last gate
+## Tech notes
 
-## Layout
+- Single static page (`game/index.html`), canvas rendering, WebAudio
+  synthesized sound (ambient drone, chimes, warden sting), seeded
+  procedural mazes (recursive backtracker + braiding), BFS pathfinding
+  with teleport edges for the moon doors.
+- `main.ts` (Node 22, standard library only) copies `game/` and
+  `screenshots/` to the output directory and writes `dossier.json` via
+  the kit's `vendor/makefun-game.ts` `buildDossier`.
 
-- `game/` — the playable game (`index.html` plus `src/` modules, one job each:
-  maze carving, rules, rendering, screens, input, audio, screenshot staging)
-- `main.ts` — hands the game in: copies `game/` and `screenshots/` to the
-  output directory and writes `dossier.json` via `vendor/makefun-game.ts`
-- `screenshots/` — real renders of the game in a browser
+## License
 
-MIT licensed; see `LICENSE`.
+MIT — see `LICENSE`.
